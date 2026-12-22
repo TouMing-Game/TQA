@@ -1,12 +1,13 @@
 {
     "name": "com.touming-game.tqa",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "displayName": "TQA",
     "description": "Local QA tools for Unity logs and input over HTTP and MCP.",
     "unity": "6000.3",
     "dependencies": {
         "com.touming-game.tdebug": "0.2.0",
-        "com.touming-game.tcontrol": "0.1.0",
+        "com.touming-game.tcontrol": "0.2.0",
+        "com.unity.inputsystem": "1.18.0",
         "com.unity.modules.vectorgraphics": "1.0.0",
         "com.unity.nuget.newtonsoft-json": "3.0.2"
     }

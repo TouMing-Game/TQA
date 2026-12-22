@@ -19,8 +19,6 @@ namespace TQA.Editor
                 return new JObject { ["requestId"] = Text(), ["lease"] = Text() };
             }
 
-            var number = new JObject { ["type"] = "number", ["minimum"] = 0, ["maximum"] = 1 };
-            var item = new JObject { ["type"] = "object" };
             Add(tools, "status", "读取控制窗口、输入、触点、录制和租约状态。", new JObject(), control: true);
             Add(tools, "result", "查看最近一次执行的进度和输入回执。", new JObject(), control: true);
             var session = WriteFields();
@@ -28,24 +26,24 @@ namespace TQA.Editor
             Add(tools, "session", "申请、续期或释放 30 秒独占租约。acquire 只需目标、action 和 requestId。",
                 session, true, true);
             var input = WriteFields();
-            input["batch"] = item;
+            input["batch"] = BatchSchema();
             Add(tools, "input", "提交 batch。keys、buttons、axes、touches 按数组覆盖，省略保持。",
                 input, true, true);
             var layout = WriteFields();
             layout["action"] = Choice("get", "set", "reset");
             layout["revision"] = Integer(0);
-            layout["caps"] = new JObject { ["type"] = "array", ["items"] = item };
+            layout["caps"] = CapsSchema();
             Add(tools, "layout", "读取布局。set 传完整 caps，set 和 reset 均要求最新 revision。",
                 layout, true, true);
             var clip = WriteFields();
             clip["action"] = Choice("get", "set", "validate", "trim", "linear", "record", "end");
-            clip["clip"] = item;
-            clip["startUs"] = Integer(0);
-            clip["endUs"] = Integer(0);
+            clip["clip"] = ClipSchema();
+            clip["startUs"] = Microseconds();
+            clip["endUs"] = Microseconds();
             clip["id"] = Integer();
             clip["live"] = BooleanField();
             clip["rotation"] = Integer(0, 3);
-            clip["area"] = new JObject { ["type"] = "array", ["items"] = number };
+            clip["area"] = Items(Unit(), 4, 4);
             Add(tools, "clip", "读取、替换、校验或录制片段。trim 传起止微秒，linear 传触点 id。",
                 clip, true, true);
             var device = WriteFields();
@@ -57,7 +55,7 @@ namespace TQA.Editor
             Add(tools, "device", "枚举或探测 ADB 设备、匹配或恢复画幅、开始或结束录制。",
                 device, true, true);
             var play = WriteFields();
-            play["clip"] = item;
+            play["clip"] = ClipSchema();
             play["speed"] = new JObject { ["type"] = "number", ["minimum"] = 0.1, ["maximum"] = 8 };
             play["loop"] = BooleanField();
             Add(tools, "play", "回放当前或指定片段，可设置倍速和循环。", play, true, true);
@@ -102,6 +100,55 @@ namespace TQA.Editor
                 window.Stop();
         }
 
+        // 在工作区空闲且已授权时授予本次控制租约。
+        internal static string Acquire(TControlWindow window)
+        {
+            CheckLease();
+            if (!TQAServer.Control)
+                throw new TQAFault("CONTROL_DISABLED", "请在 TQA 窗口开启控制权限", 403);
+            if (window == null)
+                throw new TQAFault("WINDOW_CLOSED", "请先打开 Window/TControl", 409);
+            if (_lease != null || window.InputDriver.Active || window.Phone.Recording)
+                throw new TQAFault("BUSY", "控制权已占用", 409);
+
+            _owner = window;
+            window.ExternalInput = true;
+            _lease = Guid.NewGuid().ToString("N");
+            _expires = EditorApplication.timeSinceStartup + 30;
+            return _lease;
+        }
+
+        // 验证该租约仍属于当前控制者。
+        internal static bool Owns(string lease)
+        {
+            CheckLease();
+            return lease != null && _lease == lease;
+        }
+
+        // 虚拟设备输入更新中的只读租约检查，不重入窗口 Stop。
+        internal static bool Live(string lease, double now)
+        {
+            // 租约标识、所属窗口和到期时间都需保持有效才允许实际投递。
+            return lease != null && lease == _lease && _owner != null && _owner == TControlWindow.Current
+                && _owner.ExternalInput && now < _expires;
+        }
+
+        // 仅续期仍有效的租约。
+        internal static bool Renew(string lease)
+        {
+            if (!Owns(lease))
+                return false;
+            _expires = EditorApplication.timeSinceStartup + 30;
+            return true;
+        }
+
+        // 只释放调用者持有的租约。
+        internal static void Release(string lease)
+        {
+            if (lease != null && _lease == lease)
+                Release();
+        }
+
         // 使用 TControl 本身的驼峰命名和片段序列化契约。
         private static JObject Snapshot(object value) => JObject.Parse(Files.Json(value));
 
@@ -143,14 +190,8 @@ namespace TQA.Editor
                 throw new TQAFault("INVALID_ARGUMENT", "写入需提供唯一 requestId");
             if (name == "tcontrol_session" && action == "acquire")
             {
-                // 本机输入、录制和其他会话均不可抢占，仅空闲时授予控制权。
-                if (_lease != null || driver.Active || phone.Recording)
-                    throw new TQAFault("BUSY", "控制权已占用", 409);
-                _owner = window;
-                window.ExternalInput = true;
-                _lease = Guid.NewGuid().ToString("N");
-                _expires = EditorApplication.timeSinceStartup + 30;
-                return Snapshot(new { lease = _lease, seconds = 30 });
+                string lease = Acquire(window);
+                return Snapshot(new { lease, seconds = 30 });
             }
             if (_lease == null || (string)args["lease"] != _lease)
                 throw new TQAFault("INVALID_LEASE", "租约无效或已过期", 403);
@@ -170,7 +211,7 @@ namespace TQA.Editor
                     accepted = true, driver.Run, window.Revision, phone.W, phone.H, phone.Node,
                     devices = action == "list" ? Android.Devices() : null
                 });
-                _expires = EditorApplication.timeSinceStartup + 30;
+                Renew((string)args["lease"]);
                 if (Results.Count >= 4096)
                     Results.Clear();
                 Results[request] = reply;

@@ -1,6 +1,6 @@
 {
     "name": "TQA.Tests.Editor",
-    "references": ["TControl.Editor", "TDebug.Runtime", "TQA.Editor"],
+    "references": ["TQA.Runtime", "TControl.Editor", "TDebug.Runtime", "TQA.Editor"],
     "includePlatforms": ["Editor"],
     "overrideReferences": true,
     "precompiledReferences": ["Newtonsoft.Json.dll", "nunit.framework.dll"],

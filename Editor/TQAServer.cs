@@ -28,6 +28,19 @@ namespace TQA.Editor
         private static readonly string Prefix = "TQA." + ProjectId + ".";
         /// <summary>当前服务实例。</summary>
         private static volatile TQAServer _active;
+        /// <summary>该实例的任务调度状态，按需建立以隔离本机存储故障。</summary>
+        private TaskService _tasks;
+        /// <summary>在主线程取得当前监听实例的任务入口。</summary>
+        internal static TaskService Tasks
+        {
+            get
+            {
+                TQAServer server = _active ??
+                    throw new TQAFault("RELOADING", "请先启动 TQA 服务", 503);
+                return server._tasks ??= new TaskService(Root);
+            }
+        }
+
         /// <summary>限制请求并发数。</summary>
         private readonly SemaphoreSlim _slots = new SemaphoreSlim(4);
         /// <summary>仅绑定本机 IPv4 回环。</summary>
@@ -48,7 +61,10 @@ namespace TQA.Editor
             {
                 _control = value && Running;
                 if (!_control)
+                {
+                    _active?._tasks?.Interrupt("CONTROL_REVOKED");
                     ControlTools.Release();
+                }
             }
         }
         /// <summary>当前启动标识。</summary>
@@ -118,6 +134,8 @@ namespace TQA.Editor
                 Notice = "端口应在 1024 到 65535 之间";
                 return;
             }
+            // 在主线程加载任务 Schema 和示例，避免首个网络请求从后台调用 AssetDatabase。
+            _ = TQATools.Definitions;
             var server = new TQAServer(protect);
             try
             {
@@ -138,6 +156,14 @@ namespace TQA.Editor
             Control = false;
             Notice = "就绪";
             _active = server;
+            try
+            {
+                _ = Tasks;
+            }
+            catch (Exception error)
+            {
+                Notice = "任务存储不可用 " + error.GetType().Name;
+            }
             SessionState.SetBool(Prefix + "Running", true);
             EditorApplication.update += Pump;
             _ = Task.Run(server.Listen);
@@ -164,6 +190,7 @@ namespace TQA.Editor
             EditorApplication.delayCall -= Restore;
             EditorApplication.update -= Pump;
             TQAServer server = _active;
+            server?._tasks?.Interrupt("INTERRUPTED");
             _active = null;
             Notice = "";
             if (server != null)
@@ -180,6 +207,7 @@ namespace TQA.Editor
             ControlTools.CheckLease();
             if (_active != null && _active._pending.TryDequeue(out Action action))
                 action();
+            _active?._tasks?.Tick();
         }
 
         /// <summary>在后台接受连接，限制并发请求，避免占用编辑器线程。</summary>

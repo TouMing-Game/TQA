@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement class="line step-row" picking-mode="Ignore">
+        <ui:Label name="step-index" class="step-number secondary" />
+        <ui:Label name="value" class="stretch truncate" enable-rich-text="false" />
+        <ui:Label name="step-action" class="keycap truncate" enable-rich-text="false" />
+        <ui:Label name="step-status" class="step-outcome" />
+        <ui:Label name="step-time" class="step-duration secondary" />
+    </ui:VisualElement>
+</ui:UXML>

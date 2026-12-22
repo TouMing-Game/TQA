@@ -1,0 +1,263 @@
+[
+    {
+        "id": "observe",
+        "note": "仅观察新增 TDebug 日志，无需打开 TControl。",
+        "spec": {
+            "version": 1,
+            "name": "观察异常",
+            "timeoutMs": 6000,
+            "steps": [
+                {
+                    "id": "watch",
+                    "action": {
+                        "type": "observe"
+                    },
+                    "qa": {
+                        "noLog": {
+                            "types": [
+                                "Error",
+                                "Assert",
+                                "Exception"
+                            ]
+                        }
+                    },
+                    "timeoutMs": 5000,
+                    "observeMs": 300
+                }
+            ]
+        }
+    },
+    {
+        "id": "press",
+        "note": "战斗倍速从 1× 开始。先用 targets 确认状态字段。",
+        "spec": {
+            "version": 1,
+            "name": "按键切换倍速",
+            "timeoutMs": 6000,
+            "steps": [
+                {
+                    "id": "speed",
+                    "before": {
+                        "state": {
+                            "target": "battle.preferredSpeed",
+                            "equals": 1
+                        }
+                    },
+                    "action": {
+                        "type": "press",
+                        "key": "Tab",
+                        "durationMs": 80
+                    },
+                    "qa": {
+                        "state": {
+                            "target": "battle.preferredSpeed",
+                            "equals": 2
+                        }
+                    },
+                    "timeoutMs": 5000,
+                    "observeMs": 300
+                }
+            ]
+        }
+    },
+    {
+        "id": "tap",
+        "note": "示意坐标与日志正文，运行前请替换为目标界面的实际值。",
+        "spec": {
+            "version": 1,
+            "name": "点击后检查日志",
+            "timeoutMs": 6000,
+            "steps": [
+                {
+                    "id": "touch",
+                    "action": {
+                        "type": "tap",
+                        "x": 0.5,
+                        "y": 0.6,
+                        "durationMs": 80
+                    },
+                    "qa": {
+                        "log": {
+                            "messageContains": "进入战斗"
+                        }
+                    },
+                    "timeoutMs": 5000,
+                    "observeMs": 300
+                }
+            ]
+        }
+    },
+    {
+        "id": "bool",
+        "note": "先用 signals 确认布尔名称。",
+        "spec": {
+            "version": 1,
+            "name": "等待战斗就绪",
+            "timeoutMs": 6000,
+            "steps": [
+                {
+                    "id": "ready",
+                    "before": {
+                        "bool": {
+                            "name": "Battle.Ready",
+                            "equals": true
+                        }
+                    },
+                    "action": {
+                        "type": "observe"
+                    },
+                    "qa": {
+                        "noLog": {
+                            "types": [
+                                "Error",
+                                "Assert",
+                                "Exception"
+                            ]
+                        }
+                    },
+                    "timeoutMs": 5000,
+                    "observeMs": 300
+                }
+            ]
+        }
+    },
+    {
+        "id": "trigger",
+        "note": "先运行任务，再由游戏发出 Battle.Started。",
+        "spec": {
+            "version": 1,
+            "name": "等待交火后暂停",
+            "timeoutMs": 6000,
+            "steps": [
+                {
+                    "id": "pause",
+                    "before": {
+                        "trigger": "Battle.Started"
+                    },
+                    "action": {
+                        "type": "press",
+                        "key": "Space"
+                    },
+                    "qa": {
+                        "state": {
+                            "target": "battle.paused",
+                            "equals": true
+                        }
+                    },
+                    "timeoutMs": 5000,
+                    "observeMs": 300
+                }
+            ]
+        }
+    },
+    {
+        "id": "multi",
+        "note": "非教程开场编队。第一步开始交火，第二步消费本轮触发并暂停。",
+        "spec": {
+            "version": 1,
+            "name": "战斗信号 · 开始交火后暂停",
+            "timeoutMs": 20000,
+            "steps": [
+                {
+                    "id": "start",
+                    "before": {
+                        "all": [
+                            {
+                                "bool": {
+                                    "name": "Battle.Ready",
+                                    "equals": true
+                                }
+                            },
+                            {
+                                "ui": {
+                                    "target": "battle.toggleLabel",
+                                    "text": "开始交火"
+                                }
+                            }
+                        ]
+                    },
+                    "action": {
+                        "type": "press",
+                        "key": "Space",
+                        "durationMs": 80
+                    },
+                    "qa": {
+                        "all": [
+                            {
+                                "ui": {
+                                    "target": "battle.toggleLabel",
+                                    "text": "暂停"
+                                }
+                            },
+                            {
+                                "state": {
+                                    "target": "battle.started",
+                                    "equals": true
+                                }
+                            },
+                            {
+                                "state": {
+                                    "target": "battle.paused",
+                                    "equals": false
+                                }
+                            }
+                        ]
+                    },
+                    "timeoutMs": 3000,
+                    "observeMs": 200
+                },
+                {
+                    "id": "pause",
+                    "before": {
+                        "all": [
+                            {
+                                "trigger": "Battle.Started"
+                            },
+                            {
+                                "bool": {
+                                    "name": "Battle.Ready",
+                                    "equals": true
+                                }
+                            },
+                            {
+                                "ui": {
+                                    "target": "battle.toggleLabel",
+                                    "text": "暂停"
+                                }
+                            }
+                        ]
+                    },
+                    "action": {
+                        "type": "press",
+                        "key": "Space",
+                        "durationMs": 80
+                    },
+                    "qa": {
+                        "all": [
+                            {
+                                "ui": {
+                                    "target": "battle.toggleLabel",
+                                    "text": "继续"
+                                }
+                            },
+                            {
+                                "state": {
+                                    "target": "battle.started",
+                                    "equals": true
+                                }
+                            },
+                            {
+                                "state": {
+                                    "target": "battle.paused",
+                                    "equals": true
+                                }
+                            }
+                        ]
+                    },
+                    "timeoutMs": 3000,
+                    "observeMs": 200
+                }
+            ]
+        }
+    }
+]

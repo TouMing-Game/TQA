@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement class="line signal-row">
+        <ui:Label name="signal-name" class="stretch truncate" selectable="true" enable-rich-text="false" />
+        <ui:Label name="signal-type" class="signal-type secondary" />
+        <ui:Label name="signal-value" class="signal-value" />
+        <ui:Label name="signal-frame" class="signal-frame secondary" />
+        <ui:Label name="signal-consumed" class="signal-frame secondary" />
+    </ui:VisualElement>
+</ui:UXML>

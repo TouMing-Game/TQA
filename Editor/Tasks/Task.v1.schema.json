@@ -1,0 +1,611 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "TQA 任务定义 v1",
+    "description": "覆盖 P1 到 P3 的 spec 结构。阶段支持、目标存在性、片段内容和跨字段限制由任务编译器另行检查。",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "version",
+        "name",
+        "timeoutMs",
+        "steps"
+    ],
+    "properties": {
+        "version": {
+            "const": 1
+        },
+        "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "\\S"
+        },
+        "timeoutMs": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 300000
+        },
+        "failOn": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+                "$ref": "#/$defs/logFilter"
+            }
+        },
+        "steps": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 64,
+            "items": {
+                "$ref": "#/$defs/step"
+            }
+        }
+    },
+    "$defs": {
+        "step": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "id",
+                "action",
+                "qa",
+                "timeoutMs"
+            ],
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^[a-zA-Z][a-zA-Z0-9._-]*$"
+                },
+                "before": {
+                    "$ref": "#/$defs/before"
+                },
+                "action": {
+                    "$ref": "#/$defs/action"
+                },
+                "qa": {
+                    "$ref": "#/$defs/qa"
+                },
+                "timeoutMs": {
+                    "type": "integer",
+                    "minimum": 100,
+                    "maximum": 120000
+                },
+                "observeMs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 30000
+                }
+            },
+            "if": {
+                "properties": {
+                    "qa": {
+                        "type": "object",
+                        "required": [
+                            "noLog"
+                        ]
+                    }
+                }
+            },
+            "then": {
+                "required": [
+                    "observeMs"
+                ],
+                "properties": {
+                    "observeMs": {
+                        "minimum": 1
+                    }
+                }
+            }
+        },
+        "action": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "type",
+                        "key"
+                    ],
+                    "properties": {
+                        "type": {
+                            "const": "press"
+                        },
+                        "key": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 48,
+                            "pattern": "\\S"
+                        },
+                        "durationMs": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10000
+                        }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "type",
+                        "button"
+                    ],
+                    "properties": {
+                        "type": {
+                            "const": "press"
+                        },
+                        "button": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 48,
+                            "pattern": "\\S"
+                        },
+                        "durationMs": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10000
+                        }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "type",
+                        "x",
+                        "y"
+                    ],
+                    "properties": {
+                        "type": {
+                            "const": "tap"
+                        },
+                        "x": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                        },
+                        "y": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                        },
+                        "durationMs": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10000
+                        }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "type",
+                        "source"
+                    ],
+                    "properties": {
+                        "type": {
+                            "const": "playClip"
+                        },
+                        "source": {
+                            "const": "current"
+                        }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "type"
+                    ],
+                    "properties": {
+                        "type": {
+                            "const": "observe"
+                        }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "type",
+                        "target"
+                    ],
+                    "properties": {
+                        "type": {
+                            "const": "click"
+                        },
+                        "target": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80,
+                            "pattern": "^[a-zA-Z][a-zA-Z0-9._-]*$"
+                        }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "type",
+                        "from",
+                        "to",
+                        "durationMs"
+                    ],
+                    "properties": {
+                        "type": {
+                            "const": "drag"
+                        },
+                        "from": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80,
+                            "pattern": "^[a-zA-Z][a-zA-Z0-9._-]*$"
+                        },
+                        "to": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80,
+                            "pattern": "^[a-zA-Z][a-zA-Z0-9._-]*$"
+                        },
+                        "durationMs": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10000
+                        }
+                    }
+                }
+            ]
+        },
+        "filter": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "types": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 5,
+                    "items": {
+                        "enum": [
+                            "Log",
+                            "Warning",
+                            "Error",
+                            "Assert",
+                            "Exception"
+                        ]
+                    },
+                    "uniqueItems": true
+                },
+                "tag": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "\\S"
+                },
+                "file": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "pattern": "\\S"
+                },
+                "method": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "\\S"
+                },
+                "block": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "\\S"
+                },
+                "messageEquals": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024,
+                    "pattern": "\\S"
+                },
+                "messageContains": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024,
+                    "pattern": "\\S"
+                }
+            },
+            "minProperties": 1,
+            "not": {
+                "required": [
+                    "messageEquals",
+                    "messageContains"
+                ]
+            }
+        },
+        "logFilter": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "log"
+            ],
+            "properties": {
+                "log": {
+                    "$ref": "#/$defs/filter"
+                }
+            }
+        },
+        "event": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "log"
+            ],
+            "properties": {
+                "log": {
+                    "$ref": "#/$defs/filter"
+                },
+                "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000
+                }
+            }
+        },
+        "ui": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "ui"
+            ],
+            "properties": {
+                "ui": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "target"
+                    ],
+                    "properties": {
+                        "target": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80,
+                            "pattern": "^[a-zA-Z][a-zA-Z0-9._-]*$"
+                        },
+                        "active": {
+                            "type": "boolean"
+                        },
+                        "interactable": {
+                            "type": "boolean"
+                        },
+                        "text": {
+                            "type": "string",
+                            "maxLength": 512
+                        }
+                    },
+                    "minProperties": 2
+                }
+            }
+        },
+        "state": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "state"
+            ],
+            "properties": {
+                "state": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "target",
+                        "equals"
+                    ],
+                    "properties": {
+                        "target": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80,
+                            "pattern": "^[a-zA-Z][a-zA-Z0-9._-]*$"
+                        },
+                        "equals": {
+                            "oneOf": [
+                                {
+                                    "type": "string",
+                                    "maxLength": 512
+                                },
+                                {
+                                    "type": "boolean"
+                                },
+                                {
+                                    "type": "number"
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "sample": {
+            "oneOf": [
+                {
+                    "$ref": "#/$defs/ui"
+                },
+                {
+                    "$ref": "#/$defs/state"
+                }
+            ]
+        },
+        "signalName": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-zA-Z][a-zA-Z0-9._-]*$"
+        },
+        "beforeLeaf": {
+            "oneOf": [
+                {
+                    "$ref": "#/$defs/sample"
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "trigger"
+                    ],
+                    "properties": {
+                        "trigger": {
+                            "$ref": "#/$defs/signalName"
+                        }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "bool"
+                    ],
+                    "properties": {
+                        "bool": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "name",
+                                "equals"
+                            ],
+                            "properties": {
+                                "name": {
+                                    "$ref": "#/$defs/signalName"
+                                },
+                                "equals": {
+                                    "type": "boolean"
+                                }
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "before": {
+            "oneOf": [
+                {
+                    "$ref": "#/$defs/beforeLeaf"
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "all"
+                    ],
+                    "properties": {
+                        "all": {
+                            "type": "array",
+                            "minItems": 1,
+                            "maxItems": 16,
+                            "items": {
+                                "$ref": "#/$defs/beforeLeaf"
+                            }
+                        }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "any"
+                    ],
+                    "properties": {
+                        "any": {
+                            "type": "array",
+                            "minItems": 1,
+                            "maxItems": 16,
+                            "items": {
+                                "$ref": "#/$defs/beforeLeaf"
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "leaf": {
+            "oneOf": [
+                {
+                    "$ref": "#/$defs/sample"
+                },
+                {
+                    "$ref": "#/$defs/event"
+                }
+            ]
+        },
+        "qa": {
+            "oneOf": [
+                {
+                    "$ref": "#/$defs/leaf"
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "all"
+                    ],
+                    "properties": {
+                        "all": {
+                            "type": "array",
+                            "minItems": 1,
+                            "maxItems": 16,
+                            "items": {
+                                "$ref": "#/$defs/leaf"
+                            }
+                        }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "any"
+                    ],
+                    "properties": {
+                        "any": {
+                            "type": "array",
+                            "minItems": 1,
+                            "maxItems": 16,
+                            "items": {
+                                "$ref": "#/$defs/leaf"
+                            }
+                        }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "sequence"
+                    ],
+                    "properties": {
+                        "sequence": {
+                            "type": "array",
+                            "minItems": 1,
+                            "maxItems": 16,
+                            "items": {
+                                "$ref": "#/$defs/logFilter"
+                            }
+                        }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "noLog"
+                    ],
+                    "properties": {
+                        "noLog": {
+                            "$ref": "#/$defs/filter"
+                        }
+                    }
+                }
+            ]
+        }
+    }
+}

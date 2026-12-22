@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement class="line task-row" picking-mode="Ignore">
+        <ui:VisualElement class="glyph document" picking-mode="Ignore" />
+        <ui:Label name="value" class="stretch truncate" enable-rich-text="false" />
+        <ui:Label name="version" class="secondary" />
+    </ui:VisualElement>
+</ui:UXML>

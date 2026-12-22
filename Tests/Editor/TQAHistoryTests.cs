@@ -38,6 +38,58 @@ namespace TQA.Tests
             DebugLog.CaptureMinLevel = _minimum;
         }
 
+        // 先前记录和待提交记录不能被当作任务开始后的干净历史。
+        [Test]
+        public void TaskCursorRequiresCleanStartAndDrainsInBatches()
+        {
+            DebugLog.Log("旧消息");
+            Assert.Throws<System.InvalidOperationException>(() => new TaskLogCursor());
+            DebugLog.FlushNow();
+            var cursor = new TaskLogCursor();
+            for (int i = 0; i < 257; i++)
+                DebugLog.Log("新消息");
+            Assert.AreEqual(TaskLogState.Pending, cursor.Drain(256, (_, _) => Assert.Fail()));
+            DebugLog.FlushNow();
+            long last = cursor.Baseline;
+            Assert.AreEqual(TaskLogState.More, cursor.Drain(256, (id, row) =>
+            {
+                Assert.AreEqual(++last, id);
+                Assert.AreEqual("新消息", row.Message);
+            }));
+            Assert.AreEqual(TaskLogState.Drained, cursor.Drain(256, (id, _) => Assert.AreEqual(last + 1, id)));
+            Assert.AreEqual(257, cursor.Scanned);
+        }
+
+        // 相同容量压力下只有未消费的历史被覆盖才构成证据缺口。
+        [Test]
+        public void TaskCursorDistinguishesConsumedAndUnreadOverflow()
+        {
+            var slow = new TaskLogCursor();
+            var live = new TaskLogCursor();
+            int total = DebugLog.HistoryCapacity + 1;
+            for (int i = 0; i < total; i++)
+            {
+                DebugLog.Log("连续采样");
+                if ((i + 1) % 256 != 0 && i + 1 != total)
+                    continue;
+                DebugLog.FlushNow();
+                Assert.AreEqual(TaskLogState.Drained, live.Drain(256, (_, _) => { }));
+            }
+            Assert.AreEqual(total, live.Scanned);
+            Assert.AreEqual(TaskLogState.Gap, slow.Drain(256, (_, _) => { }));
+        }
+
+        // 采集覆盖下降和历史代次变化需要独立报错。
+        [Test]
+        public void TaskCursorDetectsCoverageChangeAndReset()
+        {
+            var cursor = new TaskLogCursor();
+            DebugLog.CaptureMinLevel = 1;
+            Assert.AreEqual(TaskLogState.CaptureChanged, cursor.Drain(1, (_, _) => { }));
+            DebugLog.ClearHistory();
+            Assert.AreEqual(TaskLogState.Reset, cursor.Drain(1, (_, _) => { }));
+        }
+
         /// <summary>同帧同消息在追加日志后翻页仍各自独立。</summary>
         [Test]
         public void PagesUseFrozenBoundsAndUniqueIds()

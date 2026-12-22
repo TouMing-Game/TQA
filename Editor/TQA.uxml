@@ -6,6 +6,9 @@
             <ui:Label text="TQA" class="brand" />
             <ui:VisualElement class="divider" />
             <ui:Label name="project" class="stretch secondary truncate" />
+            <ui:Button name="page-tools" class="filter selected" text="工具" />
+            <ui:Button name="page-tasks" class="filter" text="任务" />
+            <ui:Button name="page-signals" class="filter" text="信号" />
             <ui:Button name="debug" class="action">
                 <ui:VisualElement class="glyph document" picking-mode="Ignore" />
                 <ui:Label text="打开 TDebug" picking-mode="Ignore" />
@@ -15,7 +18,7 @@
                 <ui:Label text="打开 TControl" picking-mode="Ignore" />
             </ui:Button>
         </ui:VisualElement>
-        <ui:VisualElement class="card settings">
+        <ui:VisualElement name="service-settings" class="card settings">
             <ui:VisualElement class="line heading">
                 <ui:VisualElement class="glyph sliders" picking-mode="Ignore" />
                 <ui:Label text="AI 配置" class="title" />
@@ -54,7 +57,7 @@
                 <ui:Label name="warning" class="secondary" />
             </ui:VisualElement>
         </ui:VisualElement>
-        <ui:VisualElement class="card catalog stretch">
+        <ui:VisualElement name="tools-page" class="card catalog stretch">
             <ui:VisualElement class="line catalog-heading">
                 <ui:VisualElement class="glyph bullets" picking-mode="Ignore" />
                 <ui:Label text="工具列表" class="title" />
@@ -66,6 +69,7 @@
                 <ui:Button name="all-tools" class="filter selected" text="全部" />
                 <ui:Button name="debug-tools" class="filter" text="TDebug" />
                 <ui:Button name="control-tools" class="filter" text="TControl" />
+                <ui:Button name="task-tools" class="filter" text="任务工具" />
                 <ui:VisualElement class="divider" />
                 <ui:VisualElement class="line search-box stretch">
                     <ui:VisualElement class="glyph magnifier" picking-mode="Ignore" />
@@ -76,5 +80,108 @@
             <ui:ListView name="tools" class="stretch" selection-type="None" virtualization-method="DynamicHeight"
                 fixed-item-height="48" item-template="ToolRow.uxml" />
         </ui:VisualElement>
+        <ui:VisualElement name="signals-page" class="stretch hidden">
+            <ui:VisualElement class="line task-heading">
+                <ui:Label text="运行时信号" class="title stretch" />
+                <ui:Label name="signal-count" class="secondary" />
+            </ui:VisualElement>
+            <ui:VisualElement class="line signal-row step-head">
+                <ui:Label text="信号名称" class="stretch" />
+                <ui:Label text="类型" class="signal-type" />
+                <ui:Label text="当前状态" class="signal-value" />
+                <ui:Label text="变更帧" class="signal-frame" />
+                <ui:Label text="消费帧" class="signal-frame" />
+            </ui:VisualElement>
+            <ui:Label name="signal-empty" class="secondary" text="暂无信号。进入播放模式后，游戏代码写入的信号会显示在这里。" />
+            <ui:ListView name="signal-list" class="stretch" selection-type="None" fixed-item-height="34"
+                item-template="SignalRow.uxml" />
+            <ui:Label class="secondary" text="只读监视 · 新任务启动时清除旧触发，持续状态保留至退出播放。" />
+        </ui:VisualElement>
+        <ui:VisualElement name="tasks-page" class="stretch hidden">
+            <ui:VisualElement class="line task-bar">
+                <ui:VisualElement name="task-service-dot" class="dot" />
+                <ui:Label name="task-service" text="服务已停止" />
+                <ui:Label name="task-port" class="keycap" />
+                <ui:VisualElement name="task-control-dot" class="dot" />
+                <ui:Label name="task-access" text="只读" />
+                <ui:VisualElement name="task-workspace-dot" class="dot" />
+                <ui:Label name="task-workspace" text="TControl 未打开" />
+                <ui:VisualElement class="stretch" />
+                <ui:Button name="task-focus" class="action hidden" text="时间暂停 · 聚焦 Game" tooltip="游戏时间缩放为零。点击切回 Game 视图，游戏自行决定是否恢复时间。" />
+                <ui:Button name="task-config" class="action" text="AI 配置" />
+            </ui:VisualElement>
+            <ui:VisualElement class="task-body stretch">
+                <ui:VisualElement class="card task-sidebar">
+                    <ui:VisualElement class="line task-tabs">
+                        <ui:Button name="task-definitions" class="filter selected" text="已保存任务" />
+                        <ui:Button name="task-history" class="filter" text="运行历史" />
+                    </ui:VisualElement>
+                    <ui:ListView name="task-list" class="stretch" fixed-item-height="42" item-template="TaskRow.uxml" />
+                    <ui:Label name="task-empty" class="stretch empty-state secondary" picking-mode="Ignore" />
+                    <ui:VisualElement class="line task-footer">
+                        <ui:Button name="task-import" class="action" text="导入 JSON" />
+                        <ui:VisualElement class="stretch" />
+                        <ui:Button name="task-prev" class="action" text="‹" tooltip="上一页" />
+                        <ui:Label name="task-page" text="1" />
+                        <ui:Button name="task-more" class="action" text="›" tooltip="下一页" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="card stretch task-content">
+                    <ui:VisualElement class="line task-heading">
+                        <ui:VisualElement class="glyph document" picking-mode="Ignore" />
+                        <ui:Label name="task-title" class="stretch truncate title" text="任务详情" enable-rich-text="false" />
+                        <ui:Button name="task-run" class="action primary" text="▶ 运行" />
+                        <ui:Button name="task-stop" class="action" text="■ 停止" />
+                        <ui:Button name="copy-report" class="action" text="复制报告" />
+                    </ui:VisualElement>
+                    <ui:Label name="task-notice" class="truncate hidden" enable-rich-text="false" selectable="true" />
+                    <ui:VisualElement name="task-editor" class="stretch hidden">
+                        <ui:Label class="title" text="导入任务定义" />
+                        <ui:TextField name="task-spec" class="stretch" multiline="true" placeholder-text="粘贴任务 spec JSON" />
+                        <ui:VisualElement class="line">
+                            <ui:Label class="stretch secondary truncate" text="保存后可检查步骤，任务不会自动运行" />
+                            <ui:Button name="task-back" class="action" text="取消" />
+                            <ui:Button name="task-save" class="action primary" text="保存为新任务" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="task-view" class="stretch">
+                        <ui:VisualElement class="line task-summary">
+                            <ui:Label name="run-result" class="badge" />
+                            <ui:Label name="run-progress" class="secondary" />
+                            <ui:Label name="run-time" class="secondary" />
+                            <ui:Label name="run-wait" class="stretch truncate" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="task-table" class="stretch task-box">
+                            <ui:VisualElement class="line step-head">
+                                <ui:Label class="step-number" text="步骤" />
+                                <ui:Label class="stretch" text="操作" />
+                                <ui:Label class="step-outcome" text="结果" />
+                                <ui:Label class="step-duration" text="耗时" />
+                            </ui:VisualElement>
+                            <ui:ListView name="step-list" class="stretch" fixed-item-height="34" item-template="StepRow.uxml" />
+                            <ui:Label name="steps-empty" class="stretch empty-state secondary" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="stretch task-box details">
+                            <ui:VisualElement class="line detail-heading">
+                                <ui:VisualElement class="glyph bullets" />
+                                <ui:Label class="title stretch" text="步骤详情" />
+                                <ui:Button name="task-raw" class="action" text="原始 JSON" />
+                            </ui:VisualElement>
+                            <ui:ScrollView name="detail-scroll" class="stretch">
+                                <ui:Label name="detail-status" class="detail-text" enable-rich-text="false" selectable="true" />
+                                <ui:Label name="detail-input" class="detail-text" enable-rich-text="false" selectable="true" />
+                                <ui:VisualElement name="detail-values" class="line">
+                                    <ui:Label name="detail-expected" class="detail-text stretch" enable-rich-text="false" selectable="true" />
+                                    <ui:Label name="detail-actual" class="detail-text stretch" enable-rich-text="false" selectable="true" />
+                                </ui:VisualElement>
+                                <ui:Label name="detail-evidence" class="detail-text" enable-rich-text="false" selectable="true" />
+                                <ui:Label name="step-detail" class="detail-text hidden" enable-rich-text="false" selectable="true" />
+                            </ui:ScrollView>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Label name="hover-hint" class="hidden" picking-mode="Ignore" enable-rich-text="false" />
     </ui:VisualElement>
 </ui:UXML>

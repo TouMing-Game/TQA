@@ -1,6 +1,6 @@
 {
     "name": "TQA.Editor",
     "rootNamespace": "TQA.Editor",
-    "references": ["TDebug.Runtime", "TDebug.Editor", "TControl.Editor"],
+    "references": ["TQA.Runtime", "TDebug.Runtime", "TDebug.Editor", "TControl.Editor", "Unity.InputSystem"],
     "includePlatforms": ["Editor"]
 }

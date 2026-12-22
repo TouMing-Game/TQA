@@ -110,14 +110,76 @@ namespace TQA.Editor
                 workspaceDot.EnableInClassList("online", ready);
                 workspace.text = ready ? "TControl 已就绪" : "TControl 未打开";
                 notice.text = string.IsNullOrEmpty(TQAServer.Notice) ? "暂无调用" : TQAServer.Notice;
-                notice.tooltip = notice.text;
             }
 
+            BindHints(root.Q("main"));
             BindTools(root);
+            _ = new TaskPanel(root);
             Refresh();
             root.Q("main").schedule
                 .Execute(Refresh)
                 .Every(500);
+        }
+
+        // 在窗口内统一展示控件说明与截断正文，避免原生灰色提示覆盖其他控件。
+        private static void BindHints(VisualElement main)
+        {
+            var hint = main.Q<Label>("hover-hint");
+            VisualElement hovered = null;
+            var pending = main.schedule
+                .Execute(ShowHint);
+            pending.Pause();
+
+            // 等待布局稳定后读取最新内容，兼容列表复用和动态变化的按钮说明。
+            void ShowHint()
+            {
+                var owner = hovered;
+                while (owner != null && owner != main)
+                {
+                    if (!string.IsNullOrEmpty(owner.tooltip))
+                        break;
+                    if (owner is Label { isElided: true })
+                        break;
+                    owner = owner.parent;
+                }
+                if (owner == null)
+                    return;
+                if (owner == main)
+                    return;
+                if (owner.panel != main.panel)
+                    return;
+
+                hint.text = string.IsNullOrEmpty(owner.tooltip) ? ((Label)owner).text : owner.tooltip;
+                Rect bounds = main.WorldToLocal(owner.worldBound);
+                Rect area = main.contentRect;
+                bool left = bounds.center.x <= area.center.x;
+                bool above = bounds.center.y > area.center.y;
+                hint.style.left = left ? Mathf.Max(8, bounds.xMin) : StyleKeyword.Auto;
+                hint.style.right = left ? StyleKeyword.Auto : Mathf.Max(8, area.width - bounds.xMax);
+                hint.style.top = above ? StyleKeyword.Auto : bounds.yMax + 6;
+                hint.style.bottom = above ? area.height - bounds.yMin + 6 : StyleKeyword.Auto;
+                hint.RemoveFromClassList("hidden");
+            }
+
+            // 点击、移出或滚动时同时撤销延迟显示和已显示的提示。
+            void HideHint()
+            {
+                pending.Pause();
+                hovered = null;
+                hint.AddToClassList("hidden");
+            }
+
+            main.RegisterCallback<TooltipEvent>(evt => evt.StopImmediatePropagation(), TrickleDown.TrickleDown);
+            main.RegisterCallback<PointerOverEvent>(evt =>
+            {
+                HideHint();
+                hovered = evt.target as VisualElement;
+                pending.ExecuteLater(400);
+            }, TrickleDown.TrickleDown);
+            main.RegisterCallback<PointerOutEvent>(_ => HideHint(), TrickleDown.TrickleDown);
+            main.RegisterCallback<PointerDownEvent>(_ => HideHint(), TrickleDown.TrickleDown);
+            main.RegisterCallback<WheelEvent>(_ => HideHint(), TrickleDown.TrickleDown);
+            main.RegisterCallback<GeometryChangedEvent>(_ => HideHint());
         }
 
         // ListView 根据 UXML 中声明的行模板管理复用，数据源持续到窗口解绑。
@@ -130,11 +192,14 @@ namespace TQA.Editor
             var all = root.Q<Button>("all-tools");
             var debug = root.Q<Button>("debug-tools");
             var control = root.Q<Button>("control-tools");
+            var task = root.Q<Button>("task-tools");
             var definitions = TQATools.Definitions;
-            int debugCount = definitions.Count(tool => IsDebug((string)tool["name"]));
+            int debugCount = definitions.Count(tool => Module((string)tool["name"]) == "TDebug");
+            int controlCount = definitions.Count(tool => Module((string)tool["name"]) == "TControl");
             all.text = $"全部  {definitions.Count}";
             debug.text = $"TDebug  {debugCount}";
-            control.text = $"TControl  {definitions.Count - debugCount}";
+            control.text = $"TControl  {controlCount}";
+            task.text = $"任务工具  {definitions.Count - debugCount - controlCount}";
             var visible = new List<JToken>(definitions.Count);
             var selected = all;
             list.bindItem = (row, index) => BindRow(row, visible[index]);
@@ -151,7 +216,8 @@ namespace TQA.Editor
                 foreach (JToken tool in definitions)
                 {
                     string name = (string)tool["name"];
-                    if (group != all && IsDebug(name) != (group == debug))
+                    string module = Module(name);
+                    if (group != all && (group == debug ? "TDebug" : group == control ? "TControl" : "任务") != module)
                         continue;
                     string description = (string)tool["description"];
                     // 名称或描述任意一项匹配即可显示，两项都不匹配才跳过。
@@ -173,23 +239,31 @@ namespace TQA.Editor
             all.clicked += () => Filter(all);
             debug.clicked += () => Filter(debug);
             control.clicked += () => Filter(control);
+            task.clicked += () => Filter(task);
             search.RegisterValueChangedCallback(_ => Filter(selected));
             Filter(all);
         }
 
-        // 工具名沿用两套插件各自的协议前缀。
-        private static bool IsDebug(string name) => name.StartsWith("tdebug_", StringComparison.Ordinal);
+        // 以协议前缀识别三种工具分组。
+        private static string Module(string name)
+        {
+            if (name.StartsWith("tdebug_", StringComparison.Ordinal))
+                return "TDebug";
+            if (name.StartsWith("tcontrol_", StringComparison.Ordinal))
+                return "TControl";
+            return "任务";
+        }
 
         // 每次滚动或筛选都重新绑定标签和当前工具名，复制回调仅在首次绑定时注册。
         private static void BindRow(VisualElement row, JToken tool)
         {
             string name = (string)tool["name"];
-            bool debug = IsDebug(name);
+            string group = Module(name);
             bool readOnly = (bool)tool["annotations"]["readOnlyHint"];
             bool mixed = name is "tcontrol_layout" or "tcontrol_clip";
             var module = row.Q<Label>("module");
-            module.text = debug ? "TDebug" : "TControl";
-            module.EnableInClassList("control", !debug);
+            module.text = group;
+            module.EnableInClassList("control", group == "TControl");
             row.Q<Label>("name").text = name;
             row.Q<Label>("description").text = (string)tool["description"];
             var access = row.Q<Label>("access");
