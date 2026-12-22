@@ -1,0 +1,56 @@
+.tool-row {
+    min-height: 48px;
+    flex-direction: row;
+    align-items: center;
+    padding: 5px 10px 5px 7px;
+    border-bottom-width: 1px;
+    border-bottom-color: #42586c;
+    background-color: #111e2b;
+    color: #f4f8fc;
+    font-size: 13px;
+}
+.tool-row:hover { background-color: #1d3042; }
+.tool-row .module, .tool-row .permission {
+    flex-shrink: 0;
+    height: 22px;
+    margin: 0;
+    border-radius: 5px;
+    -unity-text-align: middle-center;
+}
+.tool-row .module { width: 74px; background-color: #2d6391; }
+.tool-row .module.control { background-color: #70509c; }
+.tool-info { flex-grow: 1; flex-basis: 0; min-width: 0; margin: 0 13px 0 18px; }
+.tool-name { font-size: 15px; -unity-font-style: bold; margin: 0; }
+.tool-description { margin: 1px 0 0; white-space: normal; color: #b9c9da; }
+.tool-row .permission {
+    width: 45px;
+    border-width: 1px;
+    border-color: #62d5b1;
+    color: #7aebbf;
+    background-color: #142e30;
+}
+.tool-row .permission.write { color: #ffd16e; border-color: #d3a047; background-color: #332d23; }
+.tool-row .example {
+    flex-shrink: 0;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    margin: 0 0 0 20px;
+    padding: 0 8px;
+    height: 27px;
+    background-color: #203143;
+    color: #eff5ff;
+    border-width: 1px;
+    border-color: #6c849c;
+    border-radius: 5px;
+    font-size: 13px;
+}
+.example .example-icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 4px;
+    background-image: url("Icons/TQAIcon_Copy.svg");
+    -unity-background-scale-mode: scale-to-fit;
+}
+.tool-row .example:hover { background-color: #304e62; border-color: #7aebbf; }
+.tool-row .example:active { background-color: #3e6279; }

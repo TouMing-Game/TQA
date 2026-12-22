@@ -1,0 +1,80 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="TQA.uss" />
+    <ui:VisualElement name="main">
+        <ui:VisualElement class="line header">
+            <ui:VisualElement class="glyph terminal" picking-mode="Ignore" />
+            <ui:Label text="TQA" class="brand" />
+            <ui:VisualElement class="divider" />
+            <ui:Label name="project" class="stretch secondary truncate" />
+            <ui:Button name="debug" class="action">
+                <ui:VisualElement class="glyph document" picking-mode="Ignore" />
+                <ui:Label text="打开 TDebug" picking-mode="Ignore" />
+            </ui:Button>
+            <ui:Button name="control" class="action">
+                <ui:VisualElement class="glyph controller" picking-mode="Ignore" />
+                <ui:Label text="打开 TControl" picking-mode="Ignore" />
+            </ui:Button>
+        </ui:VisualElement>
+        <ui:VisualElement class="card settings">
+            <ui:VisualElement class="line heading">
+                <ui:VisualElement class="glyph sliders" picking-mode="Ignore" />
+                <ui:Label text="AI 配置" class="title" />
+                <ui:VisualElement name="service-dot" class="dot" />
+                <ui:Label name="state" class="secondary" text="已停止" />
+                <ui:VisualElement class="divider" />
+                <ui:Label name="notice" class="stretch secondary truncate" text="暂无调用" />
+                <ui:Button name="start" class="action primary">
+                    <ui:VisualElement class="glyph play" picking-mode="Ignore" />
+                    <ui:Label name="start-label" text="启动服务" picking-mode="Ignore" />
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:VisualElement class="line options">
+                <ui:IntegerField name="port" label="端口" value="17861" />
+                <ui:Toggle name="protect" class="switch" text="令牌保护" tooltip="启用后需要 Bearer 令牌" />
+                <ui:Toggle name="auto" class="switch" text="自动启动" tooltip="下次打开项目时以只读模式启动" />
+                <ui:Toggle name="allow" class="switch" text="允许控制" tooltip="允许修改 TDebug 设置及申请 TControl 独占租约，关闭即释放" />
+            </ui:VisualElement>
+            <ui:VisualElement class="line links">
+                <ui:Label name="url" class="stretch truncate" text="http://127.0.0.1:17861/" />
+                <ui:Button name="copy" class="action">
+                    <ui:VisualElement class="glyph copy" picking-mode="Ignore" />
+                    <ui:Label text="复制 AI 链接" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="mcp" class="action">
+                    <ui:VisualElement class="glyph copy" picking-mode="Ignore" />
+                    <ui:Label text="复制 MCP 地址" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="token" class="action">
+                    <ui:VisualElement class="glyph copy" picking-mode="Ignore" />
+                    <ui:Label text="复制令牌" picking-mode="Ignore" />
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:VisualElement class="line hint">
+                <ui:VisualElement name="warning-icon" class="glyph caution" picking-mode="Ignore" />
+                <ui:Label name="warning" class="secondary" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="card catalog stretch">
+            <ui:VisualElement class="line catalog-heading">
+                <ui:VisualElement class="glyph bullets" picking-mode="Ignore" />
+                <ui:Label text="工具列表" class="title" />
+                <ui:Label name="count" class="secondary stretch" />
+                <ui:VisualElement name="workspace-dot" class="dot" />
+                <ui:Label name="workspace" class="secondary" />
+            </ui:VisualElement>
+            <ui:VisualElement class="line toolbar">
+                <ui:Button name="all-tools" class="filter selected" text="全部" />
+                <ui:Button name="debug-tools" class="filter" text="TDebug" />
+                <ui:Button name="control-tools" class="filter" text="TControl" />
+                <ui:VisualElement class="divider" />
+                <ui:VisualElement class="line search-box stretch">
+                    <ui:VisualElement class="glyph magnifier" picking-mode="Ignore" />
+                    <ui:TextField name="search" class="stretch" placeholder-text="搜索工具名称或描述" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="empty" text="没有匹配的工具" class="secondary hidden" />
+            <ui:ListView name="tools" class="stretch" selection-type="None" virtualization-method="DynamicHeight"
+                fixed-item-height="48" item-template="ToolRow.uxml" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

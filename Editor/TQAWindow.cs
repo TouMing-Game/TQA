@@ -1,0 +1,212 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using TControl;
+using TDebug.Editor;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace TQA.Editor
+{
+    /// <summary>统一配置本机服务，并展示当前 HTTP 与 MCP 共用的工具。</summary>
+    internal sealed class TQAWindow : EditorWindow
+    {
+        // 主窗口模板的 GUID，用于兼容 Assets 和 Package Manager 安装路径。
+        private const string WindowUxmlGuid = "fac51ee7e706cc746b010330b43339b3";
+
+        // 打开服务配置窗口，窗口关闭后监听状态保持不变。
+        [MenuItem("Window/TQA")]
+        internal static void Open()
+        {
+            var window = GetWindow<TQAWindow>("TQA");
+            window.minSize = new Vector2(640, 470);
+            window.Show();
+        }
+
+        // 绑定模板中的服务命令和偏好。
+        internal void CreateGUI()
+        {
+            var root = rootVisualElement;
+            root.Clear();
+            string path = AssetDatabase.GUIDToAssetPath(WindowUxmlGuid);
+            var template = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(path);
+            template.CloneTree(root);
+            root.Q<Label>("project").text = TQAServer.Project;
+            root.Q<Button>("debug").clicked += TDebugWindow.Open;
+            root.Q<Button>("control").clicked += TControlWindow.Open;
+            var port = root.Q<IntegerField>("port");
+            var protect = root.Q<Toggle>("protect");
+            var auto = root.Q<Toggle>("auto");
+            var allow = root.Q<Toggle>("allow");
+            var start = root.Q<Button>("start");
+            var copy = root.Q<Button>("copy");
+            var mcp = root.Q<Button>("mcp");
+            var token = root.Q<Button>("token");
+            var state = root.Q<Label>("state");
+            var stateDot = root.Q("service-dot");
+            var workspaceDot = root.Q("workspace-dot");
+            var warningIcon = root.Q("warning-icon");
+            var startLabel = root.Q<Label>("start-label");
+            var notice = root.Q<Label>("notice");
+            var warning = root.Q<Label>("warning");
+            var url = root.Q<Label>("url");
+            var workspace = root.Q<Label>("workspace");
+            bool wasRunning = TQAServer.Running;
+            port.value = TQAServer.Port;
+            protect.value = TQAServer.Protected;
+            auto.value = TQAServer.Auto;
+            auto.RegisterValueChangedCallback(e => TQAServer.Auto = e.newValue);
+            allow.RegisterValueChangedCallback(e =>
+            {
+                TQAServer.Control = e.newValue;
+                Refresh();
+            });
+            start.clicked += () =>
+            {
+                if (TQAServer.Running)
+                {
+                    TQAServer.Stop();
+                }
+                else
+                {
+                    TQAServer.Start(port.value, protect.value);
+                }
+                Refresh();
+            };
+            copy.clicked += () => EditorGUIUtility.systemCopyBuffer = TQAServer.Url;
+            mcp.clicked += () => EditorGUIUtility.systemCopyBuffer = TQAServer.Url + "mcp";
+            token.clicked += TQAServer.CopyToken;
+
+            // 同步重载恢复、控制授权和调用反馈，避免覆盖尚未提交的端口。
+            void Refresh()
+            {
+                bool running = TQAServer.Running;
+                state.text = running ? (TQAServer.Control ? "允许控制" : "只读运行") : "已停止";
+                stateDot.EnableInClassList("online", running);
+                startLabel.text = running ? "停止服务" : "启动服务";
+                start.EnableInClassList("stop", running);
+                if (running != wasRunning)
+                {
+                    wasRunning = running;
+                    port.SetValueWithoutNotify(TQAServer.Port);
+                    protect.SetValueWithoutNotify(TQAServer.Protected);
+                }
+                port.SetEnabled(!running);
+                protect.SetEnabled(!running);
+                allow.SetEnabled(running);
+                allow.SetValueWithoutNotify(TQAServer.Control);
+                copy.SetEnabled(running);
+                mcp.SetEnabled(running);
+                token.SetEnabled(running && TQAServer.Protected);
+                url.text = $"http://127.0.0.1:{port.value}/";
+                warning.text = protect.value ? "使用 Bearer 令牌连接，手动停止服务后令牌失效。" :
+                    "未启用令牌。本机程序可读取日志、布局和片段，授权后还可控制输入。";
+                warning.EnableInClassList("warn", !protect.value);
+                warningIcon.EnableInClassList("hidden", protect.value);
+                bool ready = TControlWindow.Current != null;
+                workspaceDot.EnableInClassList("online", ready);
+                workspace.text = ready ? "TControl 已就绪" : "TControl 未打开";
+                notice.text = string.IsNullOrEmpty(TQAServer.Notice) ? "暂无调用" : TQAServer.Notice;
+                notice.tooltip = notice.text;
+            }
+
+            BindTools(root);
+            Refresh();
+            root.Q("main").schedule
+                .Execute(Refresh)
+                .Every(500);
+        }
+
+        // ListView 根据 UXML 中声明的行模板管理复用，数据源持续到窗口解绑。
+        private static void BindTools(VisualElement root)
+        {
+            var list = root.Q<ListView>("tools");
+            var search = root.Q<TextField>("search");
+            var count = root.Q<Label>("count");
+            var empty = root.Q<Label>("empty");
+            var all = root.Q<Button>("all-tools");
+            var debug = root.Q<Button>("debug-tools");
+            var control = root.Q<Button>("control-tools");
+            var definitions = TQATools.Definitions;
+            int debugCount = definitions.Count(tool => IsDebug((string)tool["name"]));
+            all.text = $"全部  {definitions.Count}";
+            debug.text = $"TDebug  {debugCount}";
+            control.text = $"TControl  {definitions.Count - debugCount}";
+            var visible = new List<JToken>(definitions.Count);
+            var selected = all;
+            list.bindItem = (row, index) => BindRow(row, visible[index]);
+            list.itemsSource = visible;
+
+            // 分组与关键字同时生效，空结果隐藏 ListView 自带的英文提示。
+            void Filter(Button group)
+            {
+                selected.EnableInClassList("selected", false);
+                selected = group;
+                selected.EnableInClassList("selected", true);
+                string query = search.value.Trim();
+                visible.Clear();
+                foreach (JToken tool in definitions)
+                {
+                    string name = (string)tool["name"];
+                    if (group != all && IsDebug(name) != (group == debug))
+                        continue;
+                    string description = (string)tool["description"];
+                    // 名称或描述任意一项匹配即可显示，两项都不匹配才跳过。
+                    if (name.IndexOf(query, StringComparison.OrdinalIgnoreCase) < 0 &&
+                        description.IndexOf(query, StringComparison.OrdinalIgnoreCase) < 0)
+                    {
+                        continue;
+                    }
+                    visible.Add(tool);
+                }
+                count.text = $"{visible.Count} / {definitions.Count}";
+                empty.EnableInClassList("hidden", visible.Count != 0);
+                list.EnableInClassList("hidden", visible.Count == 0);
+                list.RefreshItems();
+                if (visible.Count > 0)
+                    list.ScrollToItem(0);
+            }
+
+            all.clicked += () => Filter(all);
+            debug.clicked += () => Filter(debug);
+            control.clicked += () => Filter(control);
+            search.RegisterValueChangedCallback(_ => Filter(selected));
+            Filter(all);
+        }
+
+        // 工具名沿用两套插件各自的协议前缀。
+        private static bool IsDebug(string name) => name.StartsWith("tdebug_", StringComparison.Ordinal);
+
+        // 每次滚动或筛选都重新绑定标签和当前工具名，复制回调仅在首次绑定时注册。
+        private static void BindRow(VisualElement row, JToken tool)
+        {
+            string name = (string)tool["name"];
+            bool debug = IsDebug(name);
+            bool readOnly = (bool)tool["annotations"]["readOnlyHint"];
+            bool mixed = name is "tcontrol_layout" or "tcontrol_clip";
+            var module = row.Q<Label>("module");
+            module.text = debug ? "TDebug" : "TControl";
+            module.EnableInClassList("control", !debug);
+            row.Q<Label>("name").text = name;
+            row.Q<Label>("description").text = (string)tool["description"];
+            var access = row.Q<Label>("access");
+            access.text = readOnly ? "只读" : mixed ? "读写" : "控制";
+            access.EnableInClassList("write", !readOnly);
+            var example = row.Q<Button>("example");
+            if (example.userData == null)
+                example.clicked += () => CopyExample((string)example.userData);
+            example.userData = name;
+        }
+
+        // 点击时读取当前实例，避免复制服务重启前的目标标识。
+        private static void CopyExample(string name)
+        {
+            var args = TQATools.Examples()[name];
+            var call = new JObject { ["name"] = name, ["arguments"] = args };
+            EditorGUIUtility.systemCopyBuffer = call.ToString(Formatting.Indented);
+        }
+    }
+}

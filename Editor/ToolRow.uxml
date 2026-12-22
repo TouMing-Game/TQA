@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="ToolRow.uss" />
+    <ui:VisualElement class="tool-row">
+        <ui:Label name="module" class="module" text="TDebug" />
+        <ui:VisualElement class="tool-info">
+            <ui:Label name="name" class="tool-name" />
+            <ui:Label name="description" class="tool-description" />
+        </ui:VisualElement>
+        <ui:Label name="access" class="permission" text="只读" />
+        <ui:Button name="example" class="example" tooltip="复制 MCP 工具名与参数。启动后含当前实例标识，写入前请替换占位符。">
+            <ui:VisualElement class="example-icon" picking-mode="Ignore" />
+            <ui:Label text="复制示例" picking-mode="Ignore" />
+        </ui:Button>
+    </ui:VisualElement>
+</ui:UXML>
