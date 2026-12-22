@@ -16,14 +16,24 @@ namespace TQA.Editor
     {
         // 主窗口模板的 GUID，用于兼容 Assets 和 Package Manager 安装路径。
         private const string WindowUxmlGuid = "fac51ee7e706cc746b010330b43339b3";
+        // 套件图标随 TDebug 发布，按 GUID 查找以兼容不同安装位置。
+        private const string SuiteIconGuid = "6ed99c7321c34b93a506c32ed0c826fb";
 
         // 打开服务配置窗口，窗口关闭后监听状态保持不变。
         [MenuItem("Window/TQA")]
         internal static void Open()
         {
-            var window = GetWindow<TQAWindow>("TQA");
+            var window = GetWindow<TQAWindow>();
             window.minSize = new Vector2(640, 470);
             window.Show();
+        }
+
+        // 在停靠页签首次可见前设置标题，后台恢复的窗口也能显示图标。
+        private void OnEnable()
+        {
+            string iconPath = AssetDatabase.GUIDToAssetPath(SuiteIconGuid);
+            var icon = string.IsNullOrEmpty(iconPath) ? null : AssetDatabase.LoadAssetAtPath<Texture2D>(iconPath);
+            titleContent = new GUIContent("TQA", icon);
         }
 
         // 绑定模板中的服务命令和偏好。
@@ -34,6 +44,13 @@ namespace TQA.Editor
             string path = AssetDatabase.GUIDToAssetPath(WindowUxmlGuid);
             var template = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(path);
             template.CloneTree(root);
+            if (titleContent.image is Texture2D icon)
+            {
+                rootVisualElement
+                    .Q("suite-icon")
+                    .style.backgroundImage = icon;
+            }
+
             root.Q<Label>("project").text = TQAServer.Project;
             root.Q<Button>("debug").clicked += TDebugWindow.Open;
             root.Q<Button>("control").clicked += TControlWindow.Open;
