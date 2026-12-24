@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using TControl;
@@ -158,20 +157,19 @@ namespace TQA.Editor
                 Clip clip = Files.Read<Clip>(snapshot);
                 clip.Check();
                 string[] keys = Array.Empty<string>();
-                string[] buttons = Array.Empty<string>();
-                float[] axes = Array.Empty<float>();
+                var pads = new PadInput[PadInput.MaxCount];
                 bool hasInput = false;
                 foreach (Batch batch in clip.Batches)
                 {
                     keys = batch.Keys ?? keys;
-                    buttons = batch.Buttons ?? buttons;
-                    axes = batch.Axes ?? axes;
-                    hasInput |= keys.Length > 0 || buttons.Length > 0 || batch.Touches.Length > 0
-                        || axes.Any(axis => axis != 0);
+                    batch.MergePads(pads);
+                    // 任一设备出现非空输入即可，后续仍需累计每个手柄的最终状态。
+                    hasInput = hasInput || keys.Length > 0 || batch.Touches.Length > 0
+                        || Array.Exists(pads, pad => pad?.Held == true);
                 }
 
-                // 输入必须有实际变化且能在片段结尾释放。
-                if (!hasInput || keys.Length != 0 || buttons.Length != 0 || axes.Any(axis => axis != 0))
+                // 输入必须有实际变化且键盘和每个手柄均在片段结尾释放。
+                if (!hasInput || keys.Length != 0 || Array.Exists(pads, pad => pad?.Held == true))
                     throw new InvalidDataException("片段应包含有效输入且最终复位");
                 if (clip.Batches[^1].TUs + step.ObserveMs * 1000L >= Math.Min(totalMs, step.TimeoutMs) * 1000L)
                     throw new InvalidDataException("片段与观察期超过可用时限");

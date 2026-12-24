@@ -27,7 +27,7 @@ namespace TQA.Editor
                 session, true, true);
             var input = WriteFields();
             input["batch"] = BatchSchema();
-            Add(tools, "input", "提交 batch。keys、buttons、axes、touches 按数组覆盖，省略保持。",
+            Add(tools, "input", "提交 batch。gamepads 按 id 同步更新 P1～P4，顶层 buttons、axes 对应 P1。省略保持。",
                 input, true, true);
             var layout = WriteFields();
             layout["action"] = Choice("get", "set", "reset");
@@ -172,7 +172,8 @@ namespace TQA.Editor
                     return Snapshot(new
                     {
                         windowOpen = true, allowed = TQAServer.Control, busy = _lease != null,
-                        driver.Active, driver.Keys, driver.Buttons, driver.Axes, driver.Fingers, phone.Recording,
+                        driver.Active, driver.Keys, driver.Buttons, driver.Axes, driver.Gamepads,
+                        driver.Fingers, phone.Recording,
                         width = Screen.width, height = Screen.height, phone.Node, phone.W, phone.H, phone.Capacity
                     });
                 case "tcontrol_result":

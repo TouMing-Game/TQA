@@ -95,6 +95,9 @@ namespace TQA.Tests
         [TestCase("tcontrol_device", "{'action':'probe','lease':'y','requestId':'x'}")]
         [TestCase("tcontrol_play", "{'lease':'y','requestId':'x','clip':{'batches':[null]}}")]
         [TestCase("tcontrol_input", "{'requestId':'x','lease':'y','batch':{'axes':[0,0,0,0,-1,0]}}")]
+        [TestCase("tcontrol_input", "{'requestId':'x','lease':'y','batch':{'gamepads':[{'id':2}]}}")]
+        [TestCase("tcontrol_input", "{'requestId':'x','lease':'y','batch':{'gamepads':[{'id':5,'buttons':[]}]}}")]
+        [TestCase("tcontrol_input", "{'requestId':'x','lease':'y','batch':{'gamepads':[{'id':3,'axes':[0,0,0,0,0,-1]}]}}")]
         [TestCase("tcontrol_input", "{'requestId':'x','lease':'y','batch':{'touches':[{'phase':'began'}]}}")]
         [TestCase("tdebug_query", "{'cursor':'old','after':'new'}")]
         [TestCase("tdebug_query", "{'order':'desc','after':'new'}")]
@@ -111,6 +114,7 @@ namespace TQA.Tests
         [TestCase("tcontrol_layout", "{}")]
         [TestCase("tcontrol_clip", "{'action':'get'}")]
         [TestCase("tcontrol_input", "{'requestId':'x','lease':'y','batch':{'axes':[-1,1,0,0,0,1]}}")]
+        [TestCase("tcontrol_input", "{'requestId':'x','lease':'y','batch':{'buttons':['South'],'gamepads':[{'id':2,'buttons':['East']}]}}")]
         [TestCase("tcontrol_clip", "{'action':'trim','requestId':'x','lease':'y','startUs':0,'endUs':3600000000}")]
         public void AcceptsValidEnvelopes(string name, string json) => Validate(name, json);
 

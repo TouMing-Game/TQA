@@ -276,6 +276,12 @@ namespace TQA.Editor
                         return false;
                     if (rule["required"] is JArray required && !HasFields(obj, required))
                         return false;
+                    // 手柄条目可同时提供按键和轴，至少满足其中一组必填字段。
+                    if (rule["anyOf"] is JArray options &&
+                        !options.Any(option => HasFields(obj, option["required"])))
+                    {
+                        return false;
+                    }
                     foreach (JProperty field in obj.Properties())
                     {
                         if (!Matches(field.Value, rule["properties"][field.Name]))
@@ -429,6 +435,8 @@ namespace TQA.Editor
             text.AppendLine("同一租约内重试相同写入复用 requestId。30 秒内写入或 renew 续租，结束用 release 或 tcontrol_stop。");
             text.AppendLine("acquire 回执丢失时先查状态，勿重复抢占。布局 set/reset 带最新 revision，set 传完整 caps。");
             text.AppendLine("tcontrol_input 示例 {\"batch\":{\"keys\":[\"Space\"],\"buttons\":[\"South\"]}}。按键用空数组释放。");
+            text.AppendLine("多手柄同批示例 {\"batch\":{\"gamepads\":[{\"id\":1,\"buttons\":[\"South\"]},{\"id\":2,\"buttons\":[\"East\"]}]}}。");
+            text.AppendLine("编号 1～4 不可重复，顶层 buttons 和 axes 对应 P1。省略保持，tcontrol_status.gamepads 分别查询。");
             text.AppendLine("axes 依次为左 X/Y、右 X/Y、LT、RT。触点传 id、phase、x、y，phase 为 began/moved/ended/canceled。");
             text.AppendLine("clip 传 version=1 和 batches 数组，批次用 tUs 表示相对微秒。通过 tcontrol_result 核对执行结果。");
             text.AppendLine("实际输入和回放须处于播放模式。录制会覆盖片段，仅在明确授权后操作。");

@@ -62,6 +62,30 @@ namespace TQA.Tests
             StringAssert.Contains("failOn", (string)result.Issues[0]["message"]);
         }
 
+        // 只操作 P2 的冻结片段是有效输入，释放 P1 不能代替释放 P2。
+        [Test]
+        public void FrozenClipRequiresEachPadToReturnToNeutral()
+        {
+            var spec = Spec();
+            spec["steps"][0]["action"] = JObject.Parse("{'type':'playClip','source':'current'}");
+            var compilation = TaskCompiler.Compile(spec, CapabilitySet.Logs);
+            CollectionAssert.IsEmpty(compilation.Issues);
+            var frozen = JObject.Parse(@"{
+                'first': { 'batches': [
+                    {'gamepads':[{'id':2,'buttons':['East'],'axes':[0,0,0,0,0,1]}]},
+                    {'tUs':100000,'buttons':[]}
+                ]}
+            }");
+            var plan = compilation.Plan;
+            Assert.Throws<TQAFault>(() => TaskClips.Prepare(plan, frozen));
+            var release = frozen["first"]["batches"][1];
+            release["gamepads"] = JArray.Parse("[{'id':2,'buttons':[]}]");
+            Assert.Throws<TQAFault>(() => TaskClips.Prepare(plan, frozen));
+            release["gamepads"][0]["axes"] = JArray.Parse("[0,0,0,0,0,0]");
+            var clips = TaskClips.Prepare(plan, frozen);
+            Assert.AreEqual(2, clips[0].Batches.Count);
+        }
+
         // 不接受布尔、字符串或非有限坐标。
         [TestCase("true")]
         [TestCase("'0.5'")]

@@ -1,4 +1,5 @@
 using Newtonsoft.Json.Linq;
+using TControl;
 
 namespace TQA.Editor
 {
@@ -49,13 +50,32 @@ namespace TQA.Editor
             return axes;
         }
 
+        // 旧版顶层字段与各手柄条目共用按键契约。
+        private static JObject ButtonsSchema() => Items(new JObject
+        {
+            ["type"] = "string", ["description"] = "GamepadButton 枚举名，如 South"
+        });
+
+        // 每个编号在同一批次最多出现一次，顶层 buttons 或 axes 已占用 P1。
+        private static JObject GamepadsSchema()
+        {
+            var pad = ObjectSchema(new JObject
+            {
+                ["id"] = Integer(1, PadInput.MaxCount), ["buttons"] = ButtonsSchema(), ["axes"] = AxesSchema()
+            }, "id");
+            pad["anyOf"] = new JArray(RequireFields("buttons"), RequireFields("axes"));
+            var pads = Items(pad, 0, PadInput.MaxCount);
+            pads["description"] = "按编号更新手柄，省略的字段保持。编号不能重复，顶层 buttons 或 axes 对应 P1。";
+            return pads;
+        }
+
         // 实时输入和回放时间线使用同一批次格式。
         private static JObject BatchSchema() => ObjectSchema(new JObject
         {
             ["tUs"] = Microseconds(),
             ["keys"] = Items(new JObject { ["type"] = "string", ["description"] = "Unity Key 枚举名，如 Space" }),
-            ["buttons"] = Items(new JObject { ["type"] = "string", ["description"] = "GamepadButton 枚举名，如 South" }),
-            ["axes"] = AxesSchema(), ["touches"] = Items(ContactSchema())
+            ["buttons"] = ButtonsSchema(), ["axes"] = AxesSchema(), ["gamepads"] = GamepadsSchema(),
+            ["touches"] = Items(ContactSchema())
         });
 
         // 新建片段可省略版本，读取当前工作区时允许尚无批次。
@@ -139,6 +159,7 @@ namespace TQA.Editor
                     properties["keys"] = Items(Text());
                     properties["buttons"] = Items(Text());
                     properties["axes"] = AxesSchema();
+                    properties["gamepads"] = GamepadsSchema();
                     properties["fingers"] = new JObject { ["type"] = "object", ["additionalProperties"] = ContactSchema() };
                     foreach (string size in new[] { "width", "height", "w", "h", "capacity" })
                         properties[size] = Integer(0);
